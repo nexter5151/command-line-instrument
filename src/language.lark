@@ -1,0 +1,27 @@
+start: definition* value
+definition: "def" NAME "=" value ";"
+?value: NUMBER -> number
+      | ESCAPED_STRING -> string
+      | dictionary
+      | expression
+dictionary: "@{" entry* "}"
+entry: NAME "=" value ";"
+expression: "^[" item+ "]"
+?item: OPERAND_NUMBER -> number
+     | ESCAPED_STRING -> string
+     | NAME -> reference
+     | expression
+     | "+" -> add
+     | "-" -> subtract
+     | POWER -> power
+     | ORDINAL -> ordinal
+NUMBER: /\d+\.\d*/
+OPERAND_NUMBER: /\d+(?:\.\d*)?/
+POWER.2: /pow(?:\(\))?(?![_a-z])/
+ORDINAL.2: /ord(?:\(\))?(?![_a-z])/
+NAME: /[_a-z]+/
+COMMENT: /\/#(?s:.*?)#\//
+%import common.ESCAPED_STRING
+%import common.WS
+%ignore WS
+%ignore COMMENT
