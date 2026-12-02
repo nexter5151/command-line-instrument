@@ -17,8 +17,8 @@ class ConfigDumper(yaml.SafeDumper):
 
 def _represent_number(dumper: ConfigDumper, value: Decimal) -> yaml.Node:
     """Записать десятичное число без преобразования во float."""
-    text = format(value, "f")
-    if "." not in text:
+    text = str(value)
+    if "." not in text and "E" not in text:
         text += ".0"
     return dumper.represent_scalar("tag:yaml.org,2002:float", text)
 
@@ -39,11 +39,16 @@ def translate(source: str) -> str:
 def main() -> int:
     """Прочитать stdin и записать результат по аргументу --output."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("-o", "--output", required=True, type=Path)
+    parser.add_argument(
+        "-o", "--output", required=True, type=Path, help="Путь к файлу YAML"
+    )
     args = parser.parse_args()
     try:
         output = translate(sys.stdin.read())
         args.output.write_text(output, encoding="utf-8")
+    except RecursionError:
+        print("Слишком глубокая вложенность конфигурации", file=sys.stderr)
+        return 1
     except (TranslationError, OSError, UnicodeError) as error:
         print(error, file=sys.stderr)
         return 1
